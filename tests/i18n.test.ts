@@ -51,6 +51,7 @@ describe('ICU-lite formatting', () => {
     assert.equal(T('rich', { name: 'Ivan' }), "Ivan destroyed <x> & it's Esc", 'plain text drops the markers');
     assert.equal(T.html('count', { n: 1 }), 'l&apos;unité 1', 'an escaped apostrophe is not mistaken for #');
     assert.equal(T.html('rich', { name: '[b]x' }).includes('<b>x'), false, 'markers inside parameters stay text');
+    assert.equal(T.html('count', { n: '<i>' }), '&lt;i&gt; l&apos;unités', 'a non-numeric plural value is escaped where # shows it');
   });
 });
 
