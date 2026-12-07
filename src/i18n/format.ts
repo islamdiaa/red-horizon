@@ -115,7 +115,10 @@ function arg(s: string, start: number, end: number, ctx: Ctx, hash: string | nul
   }
   const pick = exact ?? match ?? other;
   if (!pick) return '';
-  return render(s, pick[0], pick[1], ctx, type === 'plural' ? (Number.isFinite(n) ? numberFormat(ctx.lang).format(n) : String(v ?? '')) : hash);
+  if (type !== 'plural') return render(s, pick[0], pick[1], ctx, hash);
+  // # is a parameter value too: escaped like the others (a non-number is shown as given)
+  const h = Number.isFinite(n) ? numberFormat(ctx.lang).format(n) : String(v ?? '');
+  return render(s, pick[0], pick[1], ctx, ctx.esc ? ctx.esc(h) : h);
 }
 
 /** Format an ICU-lite message. `esc` (optional) is applied to every parameter value. */
