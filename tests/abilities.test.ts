@@ -294,6 +294,21 @@ describe('superweapons', () => {
     assert.ok(Math.abs(inf.x - 10.5) < 0.5 && p0.superCharge.chrono >= 240, 'infantry refused');
   });
 
+  test('the Chronosphere refuses a vehicle riding in a transport and keeps its charge', () => {
+    const { world, p0, map } = sw('chrono');
+    for (let y = 0; y < map.h; y++) for (let x = 30; x < map.w; x++) map.terrain[map.idx(x, y)] = 1; // sea
+    const lst = unit(world, 'lst', p0, 35.5, 20.5);
+    const tank = unit(world, '2tnk', p0, 28.5, 20.5);
+    assert.ok(world.board(tank, lst), 'boarded');
+    run(world, 1);
+    const charge = p0.superCharge.chrono;
+    world.issue({ c: 'superweapon', player: p0.id, kind: 'chrono', x: 10.5, y: 30.5, unit: tank.id });
+    run(world, 1);
+    assert.deepEqual([tank.x, tank.y], [28.5, 20.5], 'not moved');
+    assert.equal(tank.transport, lst.id, 'still aboard');
+    assert.ok(p0.superCharge.chrono >= charge, 'charge kept');
+  });
+
   test('the Iron Curtain makes units invulnerable for a while', () => {
     const { world, p0, p1 } = sw('ironcurtain');
     const tank = unit(world, '3tnk', p0, 20.5, 20.5);
