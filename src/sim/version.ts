@@ -57,8 +57,10 @@
  *     (BattleSpec.world, src/conquest/world) land extra tanks for a troop advantage and regulars that fill the core to
  *     five, and Recruit/Easy hold and naval battles are eased. All of it acts only on region maps and world battles:
  *     skirmish, campaign and Europe Conquest play as in version 7.
+ *  9. The Chronosphere refuses a vehicle riding in a transport and keeps its charge, as a Chrono Tank's own jump
+ *     already did (superweapons.ts). Games where that never happens play as in version 8.
  */
-export const SIM_VERSION = 8;
+export const SIM_VERSION = 9;
 
 /** The version of records made before the stamp existed. */
 export const LEGACY_SIM_VERSION = 1;
