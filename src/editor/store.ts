@@ -7,7 +7,7 @@
  *   { "format": "rhmap", "version": 1, "map": MapDef, "mission"?: MissionSpec }
  * (a bare MapDef — e.g. a curated map's source — is accepted on import too).
  */
-import { checkMapDef, newCustomId, playerCount, setCustomMaps, isCustomMapId } from '../maps/custom';
+import { checkMapDef, startsOffMap, newCustomId, playerCount, setCustomMaps, isCustomMapId } from '../maps/custom';
 import type { MapDef } from '../maps/format';
 import type { MissionDef } from '../sim/mission';
 import { AI_MODES, PORTRAITS, customMissionDef, type CustomMissionSetup, type MissionSpec } from './mission';
@@ -207,6 +207,8 @@ export function parseRhMap(text: string): { doc: EditorDoc | null; errors: strin
   // (the checks name the broken field first: "size: a whole number ...", "features[3]: ...")
   const field = (e: string) => (e.includes(':') ? e.slice(0, e.indexOf(':')) : e).slice(0, 40);
   if (!def) return { doc: null, errors: errors.map((e) => tEdFile('badMap', { field: field(e) })) };
+  // (a mirrored or rotated copy of a start must be on the map too: buildMap would place it off the edge)
+  if (startsOffMap(def).length) return { doc: null, errors: [tEdFile('badMap', { field: 'starts' })] };
   def.id = newCustomId();
   let mission: MissionSpec | null = null;
   if (missionPart) {

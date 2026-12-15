@@ -28,6 +28,23 @@ export function playerCount(def: Pick<MapDef, 'starts' | 'symmetry' | 'size' | '
   return def.starts.length * symmetryGroup(def as MapDef).length;
 }
 
+/**
+ * Start positions whose symmetric copy lands outside the map, as `buildMap` places them (cell centres).
+ * `checkMapDef` checks only the authored starts; the import paths also check the copies, so a hand-edited
+ * file can't put a player's base off the map. (Not part of `checkMapDef`: maps already saved in the editor
+ * go through it on load and would otherwise be dropped without a word.)
+ */
+export function startsOffMap(def: MapDef): Pt[] {
+  const N = def.size;
+  const off: Pt[] = [];
+  for (const s of def.starts) for (const g of symmetryGroup(def)) {
+    const [x, y] = g.f(s[0], s[1]);
+    const cx = Math.floor(x), cy = Math.floor(y);
+    if (cx < 0 || cy < 0 || cx >= N || cy >= N) off.push([x, y]);
+  }
+  return off;
+}
+
 const num = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
 const pt = (v: unknown): v is Pt => Array.isArray(v) && v.length === 2 && num(v[0]) && num(v[1]);
 
