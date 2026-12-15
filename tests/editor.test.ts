@@ -2,9 +2,9 @@
 // redo, and custom maps / missions rebuilding identical, deterministic worlds for saves and replays.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
-import { buildMap, getMapDef } from '../src/maps';
+import { buildMap, CURATED_MAPS, getMapDef } from '../src/maps';
 import { symmetryGroup } from '../src/maps/build';
-import { checkMapDef, customMaps, isCustomMapId, playerCount } from '../src/maps/custom';
+import { checkMapDef, customMaps, isCustomMapId, playerCount, startsOffMap } from '../src/maps/custom';
 import type { Feature, MapDef, Symmetry } from '../src/maps/format';
 import {
   EditorModel, addStart, bridgeAt, bridgeDefAt, moveStart, newDoc, newMapDef, resizeMap, setSymmetry, startRefs, strokeFeature, DEFAULT_BRUSH,
@@ -84,6 +84,28 @@ describe('editor: map format and files', () => {
     const f = checkMapDef({ name: 'x', size: 64, climate: 'winter', symmetry: 'none', seed: 1, starts: [[10.5, 10.5]], features: [{ t: 'lava', circle: [5, 5], r: 2 }, { t: 'ore', circle: [5, 5] }] });
     assert.equal(f.def, null, 'bad features rejected');
     assert.ok(f.errors.some((e) => e.includes('features[0]')) && f.errors.some((e) => e.includes('features[1]')), f.errors.join('; '));
+  });
+
+  test('an imported map whose mirrored or rotated start falls off the map is refused', () => {
+    const file = (symmetry: Symmetry, starts: [number, number][], center?: [number, number]) =>
+      JSON.stringify({ name: 'edge', size: 64, climate: 'temperate', symmetry, seed: 3, starts, features: [], ...(center ? { center } : {}) });
+    // each authored start is on the map, so checkMapDef alone accepts them
+    for (const [sym, starts, center] of [
+      ['rot2', [[0, 30]]], ['mirrorX', [[0, 30]]], ['mirrorY', [[30, 0]]], ['mirror4', [[0, 0]]], ['rot4', [[0, 10]]],
+      ['rot3', [[60, 32]], [50, 50]],
+    ] as [Symmetry, [number, number][], [number, number]?][]) {
+      assert.ok(checkMapDef(JSON.parse(file(sym, starts, center))).def, `${sym}: structurally valid`);
+      const r = parseRhMap(file(sym, starts, center));
+      assert.equal(r.doc, null, `${sym}: refused`);
+      assert.match(r.errors[0], /starts/, `${sym}: names the field`);
+    }
+    // the same maps with the start one cell in from the edge import, and every copy is on the map
+    for (const [sym, starts] of [['rot2', [[1.5, 30.5]]], ['mirrorX', [[1.5, 30.5]]], ['rot4', [[1.5, 10.5]]]] as [Symmetry, [number, number][]][]) {
+      const r = parseRhMap(file(sym, starts));
+      assert.deepEqual(r.errors, [], `${sym}: accepted`);
+      assert.ok(buildMap(r.doc!.map).startPositions.every((p) => p.x > 0 && p.x < 64 && p.y > 0 && p.y < 64), `${sym}: starts on the map`);
+    }
+    for (const def of CURATED_MAPS) assert.deepEqual(startsOffMap(def), [], `${def.id}: curated starts on the map`);
   });
 
   test('every curated map passes the editor validation (same rules as the curated test suite)', () => {
