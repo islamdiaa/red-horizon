@@ -21,7 +21,8 @@
   },
   "overrides": {
     "tar": "^8.1.4",
-    "minimatch@>=7.0.0 <11.0.8": "^11.0.8"
+    "minimatch@>=7.0.0 <11.0.8": "^11.0.8",
+    "semver@^7.0.0": "^7.8.6"
   },
   "build": {
     "appId": "org.redhorizon.desktop",
