@@ -10,7 +10,7 @@
  * Personalities are plain JSON (they travel in GameSetup / replays / saves and across worker threads); rivals
  * (src/meta/rivals.ts) derive tweaked copies with `withTweaks`.
  */
-import type { Faction } from '../data/rules';
+import { BUILDINGS, type Faction } from '../data/rules';
 
 export interface AITuning {
   /** Vehicles below this health fraction leave an assault to be repaired (scaled by the caution trait). */
@@ -339,6 +339,24 @@ export function resolvePersonality(p?: string | Personality | null): Personality
   // fill any trait the caller left out (older replays / hand-written rival data)
   const out = { ...base, ...structuredCloneJson(p) } as Personality;
   for (const k of TRAITS) if (typeof out[k] !== 'number' || !Number.isFinite(out[k])) out[k] = base[k];
+  out.goals = checkedGoals(out.goals);
+  return out;
+}
+
+/**
+ * A build order from outside the game (a shared challenge or replay, a save) as the AI can use it: a faction's list
+ * that isn't an array falls back to the default order, and entries that aren't `[structure id, count]` are left out.
+ * The AI reads `BUILDINGS[type]` for the entry it picks, so either used to throw on every think and end the match.
+ * Valid orders are unchanged, and an entry left out could never be built.
+ */
+function checkedGoals(goals: unknown): Personality['goals'] {
+  if (!goals || typeof goals !== 'object') return undefined;
+  const out: Partial<Record<Faction, [string, number][]>> = {};
+  for (const f of ['allies', 'soviet'] as const) {
+    const list = (goals as Record<string, unknown>)[f];
+    if (!Array.isArray(list)) continue;
+    out[f] = list.filter((g): g is [string, number] => Array.isArray(g) && typeof g[0] === 'string' && Object.hasOwn(BUILDINGS, g[0]));
+  }
   return out;
 }
 
