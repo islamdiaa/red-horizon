@@ -211,6 +211,18 @@ describe('commander personalities', () => {
     assert.notEqual(PERSONALITIES.rusher.aggression, 1, 'base untouched');
   });
 
+  test('a malformed build order from a shared setup falls back instead of breaking the match', () => {
+    // (a challenge or replay link carries opponents' personalities as plain JSON)
+    const bad = { id: 'x', goals: { allies: 'abc', soviet: [null, ['e1', 1], ['zzz', 2], ['weap', 1], 'proc'] } } as unknown as Personality;
+    const r = resolvePersonality(bad);
+    assert.equal(r.goals?.allies, undefined, 'a list that is not an array: the default order');
+    assert.deepEqual(r.goals?.soviet, [['weap', 1]], 'only [structure, count] entries are kept');
+    assert.deepEqual(resolvePersonality(PERSONALITIES.rusher).goals, PERSONALITIES.rusher.goals, 'valid orders are unchanged');
+    const w = match({ seed: 7, size: 64, ai: ['hard', 'hard'], pers: [bad, bad] });
+    assert.doesNotThrow(() => { for (let t = 0; t < seconds(120); t++) { w.step(); w.events.length = 0; } });
+    assert.ok(w.buildings.filter((b) => b.alive && b.owner.id === 1).length > 1, 'the AI builds its base');
+  });
+
   test('personalities play measurably differently from the same start', () => {
     const probe = (pers: string) => {
       const w = match({ seed: 5, size: 64, ai: ['normal', 'easy'], pers: [pers, 'balanced'] });

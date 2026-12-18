@@ -158,7 +158,7 @@ export function fireSuperweapon(world: World, p: Player, kind: SuperKind, x: num
     }
     case 'chrono': {
       const u = unitId ? world.entities.get(unitId) : undefined;
-      if (!(u instanceof Unit) || !u.alive || u.owner !== p || u.kind !== 'vehicle') {
+      if (!(u instanceof Unit) || !u.alive || u.owner !== p || u.kind !== 'vehicle' || u.transport) {
         world.announce(p, 'select_target', 0);
         return;
       }
