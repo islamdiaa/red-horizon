@@ -208,7 +208,8 @@ export function scriptedMission(w: Pick<World, 'mission'>): boolean {
 
 /** A difficulty's parameters (read-only; tools and tests). */
 export function difficultyParams(d: AIDifficulty, mission = false): Readonly<DiffParams> {
-  return (mission ? MISSION_DIFF : DIFF)[d] ?? DIFF.normal;
+  const table = mission ? MISSION_DIFF : DIFF;
+  return Object.hasOwn(table, d) ? table[d] : DIFF.normal;
 }
 
 /**
@@ -434,7 +435,7 @@ export class AIController {
       if (!first || !scriptedMission(this.world)) return;
     } else {
       this.behaviour = 'full';
-      if (DIFF[mode]) this.difficulty = mode;
+      if (Object.hasOwn(DIFF, mode)) this.difficulty = mode;
     }
     this.p.buildSpeed = this.d.buildSpeed;
     this.p.incomeBias = this.d.income;
@@ -442,7 +443,7 @@ export class AIController {
   private modeSet = false;
 
   constructor(public world: World, public p: Player, public difficulty: AIDifficulty, personality?: string | Personality | null) {
-    if (!DIFF[difficulty]) this.difficulty = difficulty = 'normal'; // (unknown level from an old or hand-made record)
+    if (!Object.hasOwn(DIFF, difficulty)) this.difficulty = difficulty = 'normal'; // (unknown level from an old or hand-made record)
     this.personality = resolvePersonality(personality);
     this.tune = { ...DEFAULT_TUNING, ...(this.personality.tuning ?? {}) };
     this.intel = new AIIntel(world, p);
