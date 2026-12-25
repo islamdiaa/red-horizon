@@ -9,7 +9,9 @@ const ALL: MissionDef[] = [BOOT_CAMP, ...ALLIED_MISSIONS, ...SOVIET_MISSIONS, ..
 export const MISSIONS: Record<string, MissionDef> = Object.fromEntries(ALL.map((m) => [m.id, m]));
 
 export function getMission(id: string): MissionDef | undefined {
-  return MISSIONS[id] ?? coopSurvival(id); // "survival:coop:hard" etc.
+  // (own keys only: an id from a link or a stored record such as `constructor` or `__proto__` would otherwise find an
+  // Object.prototype member, and the match would fail to load instead of starting as a skirmish)
+  return (Object.hasOwn(MISSIONS, id) ? MISSIONS[id] : undefined) ?? coopSurvival(id); // "survival:coop:hard" etc.
 }
 
 export function campaignMissions(c: 'allies' | 'soviet' | 'special'): MissionDef[] {

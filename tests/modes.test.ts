@@ -351,6 +351,15 @@ describe('co-op survival', () => {
     assert.equal(getMission('survival')!.players.length, 2, 'solo survival unchanged');
   });
 
+  test('unknown mission ids, including Object property names, find no mission', () => {
+    for (const id of ['constructor', 'toString', '__proto__', 'hasOwnProperty', 'no-such-mission']) {
+      assert.equal(getMission(id), undefined, id);
+    }
+    // a `?mission=` link with such a name starts the skirmish it describes instead of failing to load
+    const g = headlessGame({ ...SKIRMISH, mission: 'constructor' });
+    assert.equal(g.world.mission, null, 'no mission runtime');
+  });
+
   test('allies share the team with separate bases, and waves go for every base', () => {
     const g = headlessGame({ ...COOP, allies: [{ difficulty: 'hard' }, { difficulty: 'normal' }] });
     const w = g.world;
