@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import type { Faction } from '../src/data/rules';
 import { generateMap } from '../src/sim/mapgen';
 import { World } from '../src/sim/world';
-import { AIController, type AIDifficulty } from '../src/sim/ai';
+import { AIController, difficultyParams, type AIDifficulty } from '../src/sim/ai';
 import { PERSONALITIES, resolvePersonality, trait, withTweaks, type Personality } from '../src/sim/ai-personality';
 import { counterWeights } from '../src/sim/ai-counter';
 import { serializeWorld, deserializeWorld } from '../src/sim/save';
@@ -221,6 +221,20 @@ describe('commander personalities', () => {
     const w = match({ seed: 7, size: 64, ai: ['hard', 'hard'], pers: [bad, bad] });
     assert.doesNotThrow(() => { for (let t = 0; t < seconds(120); t++) { w.step(); w.events.length = 0; } });
     assert.ok(w.buildings.filter((b) => b.alive && b.owner.id === 1).length > 1, 'the AI builds its base');
+  });
+
+  test('an unknown difficulty from a shared setup plays as normal, even an Object property name', () => {
+    // (a challenge or replay link carries opponents' difficulties as plain JSON)
+    for (const d of ['toString', 'constructor', '__proto__', 'bogus']) {
+      const w = match({ seed: 3, size: 64, ai: ['normal', d as AIDifficulty] });
+      const ai = aiOf(w, 1);
+      assert.equal(ai.difficulty, 'normal', d);
+      assert.equal(w.players[1].buildSpeed, difficultyParams('normal').buildSpeed, d);
+      for (let t = 0; t < seconds(60); t++) { w.step(); w.events.length = 0; }
+      assert.ok(w.buildings.filter((b) => b.alive && b.owner.id === 1).length > 1, `${d}: the AI builds its base`);
+    }
+    assert.equal(difficultyParams('toString' as AIDifficulty), difficultyParams('normal'));
+    assert.equal(difficultyParams('constructor' as AIDifficulty, true), difficultyParams('normal'));
   });
 
   test('personalities play measurably differently from the same start', () => {
