@@ -490,13 +490,14 @@ export function restoreRules() {
   const removed: string[] = [];
   for (const t of TABLE_NAMES) {
     const live = LIVE[t], orig = pristine[t];
+    // (own keys only: a variant named like an Object.prototype member, e.g. a weapon `toString`, is not in the base rules)
     for (const id of Object.keys(live)) {
-      if (!(id in orig)) { delete live[id]; removed.push(id); continue; }
+      if (!Object.hasOwn(orig, id)) { delete live[id]; removed.push(id); continue; }
       const e = live[id], o = orig[id];
-      for (const k of Object.keys(e)) if (!(k in o)) delete e[k];
+      for (const k of Object.keys(e)) if (!Object.hasOwn(o, k)) delete e[k];
       for (const k of Object.keys(o)) e[k] = clone(o[k]);
     }
-    for (const id of Object.keys(orig)) if (!(id in live)) live[id] = clone(orig[id]);
+    for (const id of Object.keys(orig)) if (!Object.hasOwn(live, id)) live[id] = clone(orig[id]);
   }
   applied = null;
   if (removed.length) typesChanged?.([], removed);

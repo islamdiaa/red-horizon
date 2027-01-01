@@ -129,6 +129,20 @@ describe('mods: apply and restore', () => {
     assert.equal(appliedModSet(), null, 'nothing applied');
   });
 
+  test('a variant named like an Object property is removed on restore and applies again the same way', () => {
+    // (a mod set comes from the Mods screen or from a save, replay or challenge; ids are the author's choice)
+    const w0 = Object.keys(WEAPONS)[0], h0 = Object.keys(WARHEADS)[0];
+    const odd = { id: 'odd', name: 'Odd', warheads: { valueOf: { clone: h0 } }, weapons: { toString: { clone: w0, damage: 5, warhead: 'valueOf' } } } as unknown as ModFile;
+    for (let i = 0; i < 2; i++) {
+      const r = applyModSet(makeModSet([odd]))!;
+      assert.ok(r.ok, `application ${i + 1}: ${r.errors.map((e) => e.code).join(', ')}`);
+      assert.equal((WEAPONS as Record<string, { damage: number }>).toString.damage, 5, `application ${i + 1}: the variant`);
+      applyModSet(null);
+      assert.ok(!Object.hasOwn(WEAPONS, 'toString') && !Object.hasOwn(WARHEADS, 'valueOf'), `restore ${i + 1}: no entry left`);
+      assert.equal(snapshot(), BASE, `restore ${i + 1}: base rules`);
+    }
+  });
+
   test('the store builds the active set from enabled mods in order; conflicts disable it', () => {
     resetModStore();
     installMod(TANK_RUSH);
